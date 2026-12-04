@@ -60,6 +60,8 @@
   .working { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 4px 2px; }
   .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--ink-2); border-radius: 50%; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .update { border: 1px solid #ead98a; background: #fffbe6; padding: 10px 14px; border-radius: 10px; font-size: 13.5px; }
+  .update code { font: 12.5px var(--mono); background: #fff3b8; padding: 0 4px; border-radius: 3px; }
   .err { color: var(--warn); background: var(--warn-bg); border-color: #f1c9c3; }
 
   .confirm { border: 1px solid #ecc2bb; background: var(--warn-bg); padding: 16px 20px; border-radius: 14px; }
@@ -190,6 +192,17 @@ function renderTools(list) {
     }).join("") + `</div>`).join("");
   $("#tcount").textContent = `${list.length} total, ${list.filter((t) => t.write).length} write`;
   ["pharmacy", "clinic"].forEach((s) => $(`#st-${s}`).classList.toggle("up", !!groups[s]));
+  if (fresh) {
+    const added = list.filter((t) => !known.has(t.name)), names = new Set(list.map((t) => t.name));
+    const removed = [...known].filter((n) => !names.has(n));
+    if (added.length || removed.length) {
+      const by = [...new Set([...added.map((t) => t.name), ...removed].map(sysOf))];
+      add("update", `<b>${by.map(badge).join(" ")} MCP server rebuilt by Synapse.</b> ` +
+        (added.length ? `New: ${added.map((t) => `<code>${esc(short(t.name))}</code>`).join(", ")}. ` : "") +
+        (removed.length ? `Removed: ${removed.map((n) => `<code>${esc(short(n))}</code>`).join(", ")}. ` : "") +
+        `The agent can use it now, with no restart.`);
+    }
+  }
   known = new Set(list.map((t) => t.name));
 }
 

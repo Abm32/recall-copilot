@@ -15,8 +15,8 @@ from mcp.server.fastmcp import FastMCP
 mcp = FastMCP("clinic")
 
 
-@mcp.tool(name="list_all_patients", description="Retrieve all patients in the system with their MRN, name, contact phone, primary doctor, and medical conditions.")
-def list_all_patients() -> dict:
+@mcp.tool(name="list_patients", description="List all patients: MRN, name, contact phone, primary doctor and conditions.")
+def list_patients() -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/patients"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -27,8 +27,8 @@ def list_all_patients() -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="search_patients_by_name", description="Search for patients by name substring match, returning MRN and contact details for matching records.")
-def search_patients_by_name(name: Any = None) -> dict:
+@mcp.tool(name="search_patients", description="Find patients whose name contains the given text. Returns MRN and contact details.")
+def search_patients(name: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/patients/search/{name}"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -39,8 +39,8 @@ def search_patients_by_name(name: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="get_patient_details", description="Fetch a single patient's full record by MRN, including their appointments and outreach contact history.")
-def get_patient_details(mrn: Any = None) -> dict:
+@mcp.tool(name="get_patient", description="Get one patient by MRN, including appointments and outreach history.")
+def get_patient(mrn: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/patients/{mrn}"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -51,7 +51,7 @@ def get_patient_details(mrn: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="list_upcoming_appointments", description="Retrieve all scheduled appointments within a specified number of days from today.")
+@mcp.tool(name="list_upcoming_appointments", description="List appointments from today through the given number of days ahead.")
 def list_upcoming_appointments(days: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/appointments/upcoming/{days}"
     headers = {}
@@ -63,8 +63,8 @@ def list_upcoming_appointments(days: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="search_outreach_by_topic", description="Find patient outreach records (calls, SMS, in-person contacts) by topic keyword or recall ID.")
-def search_outreach_by_topic(topic: Any = None) -> dict:
+@mcp.tool(name="list_outreach_by_topic", description="List patient outreach records (calls, SMS) whose topic contains the text, such as a recall id like RC-118.")
+def list_outreach_by_topic(topic: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/outreach/topic/{topic}"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -75,8 +75,8 @@ def search_outreach_by_topic(topic: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="log_patient_outreach", description="Record a patient contact event (phone call, SMS, or in-person visit) with topic and timestamp, creating a new outreach log entry.")
-def log_patient_outreach(mrn: Any = None, channel: Any = None, topic: Any = None, note: Any = None) -> dict:
+@mcp.tool(name="log_outreach", description="Record that a patient was contacted. channel is phone, sms or in_person. Changes data.")
+def log_outreach(mrn: Any = None, channel: Any = None, topic: Any = None, note: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/outreach"
     headers = {}
     payload = {"mrn": mrn, "channel": channel, "topic": topic, "note": note}

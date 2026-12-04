@@ -34,26 +34,26 @@ On the first question the agent makes 8 to 13 tool calls across both servers in 
 Each service is its own codebase with its own Synapse project:
 
 ```bash
-cd pharmacy && synapse build --local --auto --all-endpoints --smart-names --base-url http://localhost:8101 --server-name pharmacy
-cd clinic   && synapse build --local --auto --all-endpoints --smart-names --base-url http://localhost:8102 --server-name clinic
+cd pharmacy && synapse build --local --auto --all-endpoints --base-url http://localhost:8101 --server-name pharmacy
+cd clinic   && synapse build --local --auto --all-endpoints --base-url http://localhost:8102 --server-name clinic
 ```
 
-`--smart-names` reads each handler and gives the tools names and descriptions that match what they do, for example `list_lot_dispenses`, `search_outreach_by_topic` and `log_patient_outreach`. The agent picks tools from those descriptions alone. Its system prompt only says which system owns what.
+Tool names come from the handler names and descriptions from the handler docstrings, so each docstring is written for the agent. For example, `list_lot_dispenses` says "which patients (by MRN) received it". The agent picks tools from those descriptions alone; its system prompt only says which system owns what. We tried `--smart-names` too, and it was good, but its names change between builds (see the findings below). That would rename tools under the agent during a live update, so we build without it.
 
-**Live update (the Track 3 demo step):** add an endpoint to the pharmacy app, then run `./rebuild.sh pharmacy`, which wraps `synapse build --discover`. The agent reconnects to its MCP servers for every question, so the new tool appears in the tool list (highlighted in the UI) and gets used on the next question. Nothing needs a restart.
+**Live update (the Track 3 demo step):** add an endpoint to the pharmacy app, then run `./rebuild.sh pharmacy`, which wraps `synapse build --discover`. The agent reconnects to its MCP servers for every question. On the next question the UI shows a banner saying the pharmacy server was rebuilt, with the new tool, and the agent uses it. Nothing needs a restart. We checked that the tool list before and after differs by exactly one tool (`find_replacement_lot`), with every existing name unchanged.
 
 ### Which endpoints are exposed and why
 
 13 tools, 2 of them writes.
 
-- **Pharmacy (7):** `list_all_drugs`, `list_low_stock_drugs`, `get_drug_by_sku`, `list_active_recalls`, `list_lot_dispenses` (the key join: lot → MRNs), `list_patient_dispense_history`, `quarantine_lot` (write).
-- **Clinic (6):** `list_all_patients`, `search_patients_by_name`, `get_patient_details` (appointments and outreach in one call), `list_upcoming_appointments`, `search_outreach_by_topic` (who was already told about RC-118), `log_patient_outreach` (write).
+- **Pharmacy (7):** `list_drugs`, `list_low_stock_drugs`, `get_drug`, `list_recalls`, `list_lot_dispenses` (the key join: lot → MRNs), `list_patient_dispenses`, `quarantine_lot` (write).
+- **Clinic (6):** `list_patients`, `search_patients`, `get_patient` (appointments and outreach in one call), `list_upcoming_appointments`, `list_outreach_by_topic` (who was already told about RC-118), `log_outreach` (write).
 
 Filters are path segments, such as `/lots/{lot_id}/dispenses` and `/appointments/upcoming/{days}`, not query strings (see the findings below). Each read tool answers one question the agent needs during a recall, and the MRN is the join key on both sides.
 
 ### Safety
 
-The two write tools are gated in the agent loop. When the model calls `quarantine_lot` or `log_patient_outreach`, the loop stops and the UI shows the exact call and arguments with Approve and Decline buttons. Nothing changes until the operator approves. If the operator declines, the model is told not to retry. The system prompt also forbids writes the operator didn't ask for.
+The two write tools are gated in the agent loop. When the model calls `quarantine_lot` or `log_outreach`, the loop stops and the UI shows the exact call and arguments with Approve and Decline buttons. Nothing changes until the operator approves. If the operator declines, the model is told not to retry. The system prompt also forbids writes the operator didn't ask for.
 
 ## Findings about Synapse 0.1.9 (useful for the 2nd Brain Labs team)
 
@@ -61,6 +61,15 @@ The two write tools are gated in the agent loop. When the model calls `quarantin
 2. **A trailing comment on a Pydantic field hid it from the payload.** `channel: str  # phone | sms` was left out of the generated tool, and it appeared once the comment was removed.
 3. **`--local` rebuilds write `synapse_auto_server_2.py`, `_3.py` and so on** instead of updating the file, unlike hosted builds, which keep the same server id. `rebuild.sh` removes the previous generated file so the MCP config keeps working.
 4. **Generated servers import `mcp.server.fastmcp`**, which `mcp` 2.x removed. Pin `mcp<2`.
+5. **`--smart-names` is not stable across rebuilds.** Adding one endpoint renamed an unrelated tool (`list_patient_dispense_history` → `list_patient_dispenses`). Any client that cached the old name breaks on rebuild. Reusing names from the previous build for unchanged handlers would fix it.
+
+## Checking correctness
+
+`eval.py` works out the right answers directly from the two services' HTTP APIs, not through the agent. It then asks the agent the three demo questions and checks three things: every expected patient or lot is named, both systems were called, and no write was attempted. Current result: **3/3 passed**.
+
+```bash
+.venv/bin/python eval.py
+```
 
 ## Run it
 

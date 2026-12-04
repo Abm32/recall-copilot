@@ -15,8 +15,8 @@ from mcp.server.fastmcp import FastMCP
 mcp = FastMCP("pharmacy")
 
 
-@mcp.tool(name="list_all_drugs", description="Retrieve all drugs in inventory with their current stock levels and reorder thresholds.")
-def list_all_drugs() -> dict:
+@mcp.tool(name="list_drugs", description="List every drug with current stock and reorder level.")
+def list_drugs() -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/drugs"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -27,7 +27,7 @@ def list_all_drugs() -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="list_low_stock_drugs", description="Retrieve drugs currently at or below their reorder level, indicating which items need replenishment.")
+@mcp.tool(name="list_low_stock_drugs", description="List drugs at or below their reorder level (need replenishment).")
 def list_low_stock_drugs() -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/drugs/low-stock"
     headers = {}
@@ -39,8 +39,8 @@ def list_low_stock_drugs() -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="get_drug_by_sku", description="Retrieve a single drug by SKU, including its stock level and all associated lot records.")
-def get_drug_by_sku(sku: Any = None) -> dict:
+@mcp.tool(name="get_drug", description="Get one drug by SKU, including stock and all its lots.")
+def get_drug(sku: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/drugs/{sku}"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -51,8 +51,8 @@ def get_drug_by_sku(sku: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="list_active_recalls", description="Retrieve all active drug recalls with recall ID, affected lot, SKU, FDA recall class, and reason.")
-def list_active_recalls() -> dict:
+@mcp.tool(name="list_recalls", description="List active drug recalls: recall id, affected lot, SKU, FDA recall class and reason.")
+def list_recalls() -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/recalls"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -63,7 +63,7 @@ def list_active_recalls() -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="list_lot_dispenses", description="Retrieve all dispenses of a specific lot, showing which patients (by MRN) received it, quantities, and dates.")
+@mcp.tool(name="list_lot_dispenses", description="List every dispense of one lot: which patients (by MRN) received it, how much and when.")
 def list_lot_dispenses(lot_id: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/lots/{lot_id}/dispenses"
     headers = {}
@@ -75,8 +75,8 @@ def list_lot_dispenses(lot_id: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="list_patient_dispense_history", description="Retrieve a patient's complete dispense history by MRN, including drugs, lot IDs, and dates dispensed.")
-def list_patient_dispense_history(mrn: Any = None) -> dict:
+@mcp.tool(name="list_patient_dispenses", description="List one patient's dispense history by MRN: drugs, lots and dates.")
+def list_patient_dispenses(mrn: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/patients/{mrn}/dispenses"
     headers = {}
     resp = requests.get(url, headers=headers)
@@ -87,7 +87,7 @@ def list_patient_dispense_history(mrn: Any = None) -> dict:
         return {"status_code": resp.status_code, "text": resp.text}
 
 
-@mcp.tool(name="quarantine_lot", description="Mark a lot as quarantined to prevent it from being dispensed; returns the updated lot record.")
+@mcp.tool(name="quarantine_lot", description="Quarantine a lot so it can no longer be dispensed. Changes data.")
 def quarantine_lot(lot_id: Any = None) -> dict:
     url = f"{os.environ["ENDPOINT_BASE_URL"]}/lots/{lot_id}/quarantine"
     headers = {}

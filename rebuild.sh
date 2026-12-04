@@ -9,5 +9,5 @@ case $svc in pharmacy) port=8101 ;; clinic) port=8102 ;; *) echo "usage: $0 phar
 set -a; . ./.env; set +a
 cd "$svc"
 rm -f synapse_auto_server*.py
-SYNAPSE_TELEMETRY=0 synapse build --local --provider anthropic --auto --all-endpoints --smart-names \
+SYNAPSE_TELEMETRY=0 synapse build --local --provider anthropic --auto --all-endpoints \
   --discover --base-url "http://localhost:$port" --server-name "$svc" 2>&1 | grep -vE "punycode|trace-deprecation"
