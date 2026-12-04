@@ -1,0 +1,101 @@
+{
+  "version": 1,
+  "repo_hash": "acfe928970081e9ab407885123117585c3bce4767e4b400c2aaf77303a2379b2",
+  "language": "python",
+  "framework": "fastapi",
+  "package_import_root": "app",
+  "captured_functions": false,
+  "files": {
+    "app.py": {
+      "sha": "9bbda7e09f5d5122916f8cdb0a235ce3f8d44fb8a90f88b4054092353eb56ef1",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/patients",
+          "handler_module": "app",
+          "handler_qualname": "list_patients",
+          "description": "List all patients: MRN, name, contact phone, primary doctor and conditions.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_patients",
+          "file_path": "app.py",
+          "start_line": 54,
+          "end_line": 56
+        },
+        {
+          "method": "GET",
+          "path": "/patients/search/{name}",
+          "handler_module": "app",
+          "handler_qualname": "search_patients",
+          "description": "Find patients whose name contains the given text. Returns MRN and contact details.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "search_patients",
+          "file_path": "app.py",
+          "start_line": 60,
+          "end_line": 62
+        },
+        {
+          "method": "GET",
+          "path": "/patients/{mrn}",
+          "handler_module": "app",
+          "handler_qualname": "get_patient",
+          "description": "Get one patient by MRN, including appointments and outreach history.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "get_patient",
+          "file_path": "app.py",
+          "start_line": 66,
+          "end_line": 74
+        },
+        {
+          "method": "GET",
+          "path": "/appointments/upcoming/{days}",
+          "handler_module": "app",
+          "handler_qualname": "list_upcoming_appointments",
+          "description": "List appointments from today through the given number of days ahead.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_upcoming_appointments",
+          "file_path": "app.py",
+          "start_line": 78,
+          "end_line": 80
+        },
+        {
+          "method": "GET",
+          "path": "/outreach/topic/{topic}",
+          "handler_module": "app",
+          "handler_qualname": "list_outreach_by_topic",
+          "description": "List patient outreach records (calls, SMS) whose topic contains the text, such as a recall id like RC-118.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_outreach_by_topic",
+          "file_path": "app.py",
+          "start_line": 84,
+          "end_line": 86
+        },
+        {
+          "method": "POST",
+          "path": "/outreach",
+          "handler_module": "app",
+          "handler_qualname": "log_outreach",
+          "description": "Record that a patient was contacted. channel is phone, sms or in_person. Changes data.",
+          "payload_example": {
+            "mrn": "",
+            "channel": "",
+            "topic": "",
+            "note": ""
+          },
+          "headers_hint": [],
+          "suggested_tool_name": "log_outreach",
+          "file_path": "app.py",
+          "start_line": 90,
+          "end_line": 97
+        }
+      ],
+      "functions": []
+    }
+  },
+  "lines_scanned": 97,
+  "updated_at": 1796412323741
+}

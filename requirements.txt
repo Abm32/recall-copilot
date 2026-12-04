@@ -1,0 +1,7 @@
+fastapi<0.160
+opentelemetry-api<1.46
+uvicorn
+anthropic
+mcp<2
+requests
+httpx

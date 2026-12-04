@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "pharmacy": {
+      "command": ".venv/bin/python",
+      "args": ["pharmacy/synapse_auto_server.py"],
+      "env": { "ENDPOINT_BASE_URL": "http://localhost:8101" }
+    },
+    "clinic": {
+      "command": ".venv/bin/python",
+      "args": ["clinic/synapse_auto_server.py"],
+      "env": { "ENDPOINT_BASE_URL": "http://localhost:8102" }
+    }
+  }
+}

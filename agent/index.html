@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recall Copilot</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #f6f4ef; --panel: #fffdf8; --ink: #1d1c1a; --muted: #6b675f; --line: #e3ded3;
+    --rx: #0f766e; --rx-bg: #e3f1ee; --cl: #a16207; --cl-bg: #f6eddc; --warn: #b42318; --warn-bg: #fbeae8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  header button { margin-left: auto; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: calc(100vh - 58px); }
+  #chat { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  #log { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+  .q { align-self: flex-end; max-width: 75%; background: var(--ink); color: #fff; padding: 10px 14px; border-radius: 12px 12px 2px 12px; }
+  .a { max-width: 92%; background: var(--panel); border: 1px solid var(--line); padding: 12px 16px; border-radius: 12px; }
+  .a table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  .a th, .a td { border: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .a th { background: #f1ede4; font-weight: 600; }
+  .a p { margin: 6px 0; }
+  .confirm { border: 1px solid var(--warn); background: var(--warn-bg); padding: 12px 16px; border-radius: 12px; max-width: 92%; }
+  .confirm pre { margin: 6px 0; white-space: pre-wrap; font-size: 13px; }
+  .confirm .row { display: flex; gap: 8px; margin-top: 8px; }
+  .err { color: var(--warn); }
+  form { display: flex; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); background: var(--panel); }
+  input { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  input:focus-visible, button:focus-visible { outline: 2px solid var(--rx); outline-offset: 1px; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.danger { background: var(--warn); color: #fff; border-color: var(--warn); }
+  button:disabled { opacity: .5; cursor: default; }
+  #chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 12px; }
+  #chips button { font-size: 13px; color: var(--muted); }
+  aside { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 20px; }
+  aside h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  .sys { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 4px; }
+  .sys.pharmacy { color: var(--rx); background: var(--rx-bg); }
+  .sys.clinic { color: var(--cl); background: var(--cl-bg); }
+  .tool { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 3px 0; display: flex; gap: 6px; align-items: center; }
+  .tool.new { animation: flash 2.4s ease-out; }
+  @keyframes flash { from { background: #fff3b0; } to { background: transparent; } }
+  .w { font-size: 11px; color: var(--warn); border: 1px solid var(--warn); border-radius: 3px; padding: 0 4px; }
+  .ev { border-left: 3px solid var(--line); padding: 4px 0 4px 10px; font-size: 13px; }
+  .ev.pharmacy { border-color: var(--rx); }
+  .ev.clinic { border-color: var(--cl); }
+  .ev code { font-size: 12px; word-break: break-all; color: var(--muted); }
+  .ev .bad { color: var(--warn); }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; height: auto; } aside { border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Recall Copilot</h1>
+  <p>One agent across the pharmacy and clinic systems, through Synapse-generated MCP servers</p>
+  <button id="reset" type="button">New session</button>
+</header>
+<main>
+  <section id="chat">
+    <div id="log" aria-live="polite"></div>
+    <div id="chips"></div>
+    <form id="f">
+      <input id="q" autocomplete="off" placeholder="Ask about recalls, patients, stock…" aria-label="Question">
+      <button class="primary" id="send">Ask</button>
+    </form>
+  </section>
+  <aside>
+    <div><h2>Tools the agent can see</h2><div id="tools">Connecting…</div></div>
+    <div><h2>Trace</h2><div id="trace"></div></div>
+  </aside>
+</main>
+<script>
+const $ = (s) => document.querySelector(s);
+const log = $("#log"), trace = $("#trace");
+let known = new Set(), busy = false;
+const CHIPS = [
+  "Which patients received a recalled lot, are any coming in this week, and who has not been contacted yet?",
+  "Joseph Varghese: what recalled drugs does he have, and when is his next visit?",
+  "Which drugs are below reorder level, and which patients with appointments in the next 7 days take them?",
+];
+CHIPS.forEach((c) => { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = () => ask({ question: c }); $("#chips").append(b); });
+
+const sysOf = (n) => n.split("__")[0];
+const badge = (s) => `<span class="sys ${s}">${s}</span>`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function renderTools(list) {
+  const fresh = known.size > 0;
+  $("#tools").innerHTML = list.map((t) => {
+    const isNew = fresh && !known.has(t.name);
+    return `<div class="tool${isNew ? " new" : ""}">${badge(sysOf(t.name))}${esc(t.name.split("__")[1])}${t.write ? ' <span class="w">writes</span>' : ""}${isNew ? " <b>new</b>" : ""}</div>`;
+  }).join("");
+  known = new Set(list.map((t) => t.name));
+}
+
+function add(cls, html) { const d = document.createElement("div"); d.className = cls; d.innerHTML = html; log.append(d); log.scrollTop = log.scrollHeight; return d; }
+function ev(s, html) { const d = document.createElement("div"); d.className = `ev ${s}`; d.innerHTML = html; trace.prepend(d); }
+
+async function ask(body) {
+  if (busy) return; busy = true; $("#send").disabled = true;
+  if (body.question) { add("q", esc(body.question)); trace.innerHTML = ""; }
+  const thinking = add("a", "<em>Working…</em>");
+  try {
+    const r = await fetch("/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) { handle(JSON.parse(buf.slice(0, i)), thinking); buf = buf.slice(i + 1); }
+    }
+  } catch (e) { add("a err", esc(e)); }
+  if (thinking.isConnected && thinking.innerHTML.includes("Working")) thinking.remove();
+  busy = false; $("#send").disabled = false;
+}
+
+function handle(e, thinking) {
+  if (e.type === "tools") renderTools(e.tools);
+  else if (e.type === "call") ev(e.system, `${badge(e.system)} <b>${esc(e.name)}</b><br><code>${esc(JSON.stringify(e.input))}</code>`);
+  else if (e.type === "result") ev(e.system, `${e.ok ? "↳ ok" : '<span class="bad">↳ error</span>'} <code>${esc(e.preview.slice(0, 160))}</code>`);
+  else if (e.type === "text") { if (thinking.isConnected) thinking.remove(); add("a", marked.parse(e.text)); }
+  else if (e.type === "declined") ev(sysOf(e.name), `declined <b>${esc(e.name)}</b>`);
+  else if (e.type === "error") add("a err", esc(e.text));
+  else if (e.type === "confirm") {
+    if (thinking.isConnected) thinking.remove();
+    const box = add("confirm", `<b>Approve changes?</b> The agent wants to write data:` +
+      e.calls.map((c) => `<pre>${badge(sysOf(c.name))} ${esc(c.name.split("__")[1])} ${esc(JSON.stringify(c.input, null, 1))}</pre>`).join("") +
+      `<div class="row"><button class="danger" data-a="1">Approve</button><button data-a="0">Decline</button></div>`);
+    box.querySelectorAll("button").forEach((b) => b.onclick = () => { box.querySelectorAll("button").forEach((x) => x.disabled = true); ask({ approve: b.dataset.a === "1" }); });
+  }
+}
+
+$("#f").onsubmit = (e) => { e.preventDefault(); const v = $("#q").value.trim(); if (v) { $("#q").value = ""; ask({ question: v }); } };
+$("#reset").onclick = async () => { await fetch("/reset", { method: "POST" }); log.innerHTML = ""; trace.innerHTML = ""; };
+fetch("/tools").then((r) => r.json()).then(renderTools).catch(() => $("#tools").textContent = "Could not reach MCP servers. Check mcp.json and that both services run.");
+</script>
+</body>
+</html>

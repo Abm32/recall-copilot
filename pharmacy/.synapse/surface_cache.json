@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "repo_hash": "3ec7d6926d438cd73a91d7ab5dba582ddd96eeb16424dc44053f1a3fb5199f59",
+  "language": "python",
+  "framework": "fastapi",
+  "package_import_root": "app",
+  "captured_functions": false,
+  "files": {
+    "app.py": {
+      "sha": "396f6695d9b7b350b7aeeef8619c07c902beb7955f5b53e41abf14baab8f6c7d",
+      "endpoints": [
+        {
+          "method": "GET",
+          "path": "/drugs",
+          "handler_module": "app",
+          "handler_qualname": "list_drugs",
+          "description": "List every drug with current stock and reorder level.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_drugs",
+          "file_path": "app.py",
+          "start_line": 59,
+          "end_line": 61
+        },
+        {
+          "method": "GET",
+          "path": "/drugs/low-stock",
+          "handler_module": "app",
+          "handler_qualname": "list_low_stock_drugs",
+          "description": "List drugs at or below their reorder level (need replenishment).",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_low_stock_drugs",
+          "file_path": "app.py",
+          "start_line": 65,
+          "end_line": 67
+        },
+        {
+          "method": "GET",
+          "path": "/drugs/{sku}",
+          "handler_module": "app",
+          "handler_qualname": "get_drug",
+          "description": "Get one drug by SKU, including stock and all its lots.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "get_drug",
+          "file_path": "app.py",
+          "start_line": 71,
+          "end_line": 75
+        },
+        {
+          "method": "GET",
+          "path": "/recalls",
+          "handler_module": "app",
+          "handler_qualname": "list_recalls",
+          "description": "List active drug recalls: recall id, affected lot, SKU, FDA recall class and reason.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_recalls",
+          "file_path": "app.py",
+          "start_line": 79,
+          "end_line": 81
+        },
+        {
+          "method": "GET",
+          "path": "/lots/{lot_id}/dispenses",
+          "handler_module": "app",
+          "handler_qualname": "list_lot_dispenses",
+          "description": "List every dispense of one lot: which patients (by MRN) received it, how much and when.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_lot_dispenses",
+          "file_path": "app.py",
+          "start_line": 85,
+          "end_line": 87
+        },
+        {
+          "method": "GET",
+          "path": "/patients/{mrn}/dispenses",
+          "handler_module": "app",
+          "handler_qualname": "list_patient_dispenses",
+          "description": "List one patient's dispense history by MRN: drugs, lots and dates.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "list_patient_dispenses",
+          "file_path": "app.py",
+          "start_line": 91,
+          "end_line": 93
+        },
+        {
+          "method": "POST",
+          "path": "/lots/{lot_id}/quarantine",
+          "handler_module": "app",
+          "handler_qualname": "quarantine_lot",
+          "description": "Quarantine a lot so it can no longer be dispensed. Changes data.",
+          "payload_example": null,
+          "headers_hint": [],
+          "suggested_tool_name": "quarantine_lot",
+          "file_path": "app.py",
+          "start_line": 97,
+          "end_line": 102
+        }
+      ],
+      "functions": []
+    }
+  },
+  "lines_scanned": 102,
+  "updated_at": 1796412498986
+}
