@@ -84,6 +84,11 @@ class Copilot:
 
             if question is not None:
                 self.pending = None
+                # Signed thinking blocks are bound to the tool list they were made with. A rebuild
+                # changes that list, so drop thinking from finished turns (the API allows omitting it).
+                for m in self.messages:
+                    if m["role"] == "assistant" and isinstance(m["content"], list):
+                        m["content"] = [b for b in m["content"] if b.get("type") not in ("thinking", "redacted_thinking")] or [{"type": "text", "text": "(no text)"}]
                 self.messages.append({"role": "user", "content": question})
             elif not self.pending:
                 yield {"type": "text", "text": "Nothing is waiting for approval."}
